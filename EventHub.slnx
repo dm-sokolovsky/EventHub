@@ -5,6 +5,7 @@
     <File Path="/.gitignore" />
     <File Path="/README.md" />
     <File Path="docker-compose.yml" />
+    <File Path="prometheus.yml" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/" />

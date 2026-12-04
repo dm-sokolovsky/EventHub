@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using EventHub.Observability;
 using Microsoft.OpenApi;
 using UsersService.Api.Common;
 using UsersService.Api.Common.Middlewares;
@@ -61,19 +62,7 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddEntityFrameworkCoreInstrumentation()
-        .AddOtlpExporter(o => o.Endpoint = new Uri(configuration["Otlp:Endpoint"]!))
-    )
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddPrometheusExporter()
-    )
-    .ConfigureResource(r => r.AddService(serviceName: "users-service"));
+builder.AddObservability("users-service");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
@@ -96,10 +85,6 @@ builder.Services.AddJwtAuthentication(configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-
-builder.Host.UseSerilog((ctx, cfg) =>
-    cfg.ReadFrom.Configuration(ctx.Configuration)
-        .WriteTo.Console(new CompactJsonFormatter())); 
 
 var app = builder.Build();
 

@@ -24,6 +24,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <ProjectReference Include="..\EventHub.Observability\EventHub.Observability.csproj" />
       <ProjectReference Include="..\EventsService.Infrastructure\EventsService.Infrastructure.csproj" />
     </ItemGroup>
 

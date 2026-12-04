@@ -1,3 +1,4 @@
+using EventHub.Observability;
 using EventsService.Api.Common.Middlewares;
 using EventsService.Api.Endpoints;
 using EventsService.Api.Extensions;
@@ -59,19 +60,7 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddEntityFrameworkCoreInstrumentation()
-        .AddOtlpExporter(o => o.Endpoint = new Uri(configuration["Otlp:Endpoint"]!))
-    )
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddPrometheusExporter()
-    )
-    .ConfigureResource(r => r.AddService(serviceName: "events-service"));
+builder.AddObservability("events-service");
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
@@ -102,10 +91,6 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 builder.Services.AddSingleton<ICacheService, CacheService>();
 builder.Services.AddOptions<CacheOptions>()
     .Bind(configuration.GetSection(CacheOptions.SectionName));
-
-builder.Host.UseSerilog((ctx, cfg) =>
-    cfg.ReadFrom.Configuration(ctx.Configuration)
-        .WriteTo.Console(new CompactJsonFormatter())); 
 
 var app = builder.Build();
 

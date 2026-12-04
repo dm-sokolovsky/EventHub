@@ -11,6 +11,7 @@ using BookingsService.Infrastructure;
 using BookingsService.Infrastructure.Gateways;
 using BookingsService.Infrastructure.Kafka;
 using BookingsService.Infrastructure.Repositories;
+using EventHub.Observability;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
 using OpenTelemetry.Metrics;
@@ -60,19 +61,7 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
-builder.Services.AddOpenTelemetry()
-    .WithTracing(tracing => tracing
-        .AddAspNetCoreInstrumentation()
-        .AddHttpClientInstrumentation()
-        .AddEntityFrameworkCoreInstrumentation()
-        .AddOtlpExporter(o => o.Endpoint = new Uri(configuration["Otlp:Endpoint"]!))
-    )
-    .WithMetrics(metrics => metrics
-        .AddAspNetCoreInstrumentation()
-        .AddRuntimeInstrumentation()
-        .AddPrometheusExporter()
-    )
-    .ConfigureResource(r => r.AddService(serviceName: "bookings-service"));
+builder.AddObservability("bookings-service");
 
 // Локальная копия событий EventsService + Kafka.
 // Фабрика — singleton (шлюз и консьюмер), контекст — scoped (репозитории);
@@ -99,10 +88,6 @@ builder.Services.AddJwtAuthentication(configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-
-builder.Host.UseSerilog((ctx, cfg) =>
-    cfg.ReadFrom.Configuration(ctx.Configuration)
-        .WriteTo.Console(new CompactJsonFormatter())); 
 
 var app = builder.Build();
 

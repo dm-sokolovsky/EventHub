@@ -25,6 +25,7 @@
 
     <ItemGroup>
       <ProjectReference Include="..\BookingsService.Infrastructure\BookingsService.Infrastructure.csproj" />
+      <ProjectReference Include="..\EventHub.Observability\EventHub.Observability.csproj" />
     </ItemGroup>
 
 </Project>

@@ -11,6 +11,7 @@
   <Folder Name="/src/" />
   <Folder Name="/src/Shared/">
     <Project Path="src/EventHub.Contracts/EventHub.Contracts.csproj" />
+    <Project Path="src\EventHub.Observability\EventHub.Observability.csproj" />
   </Folder>
   <Folder Name="/src/BookingsService/">
     <Project Path="src/BookingsService.Api/BookingsService.Api.csproj" />

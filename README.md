@@ -13,7 +13,7 @@
 - `BackgroundService`: обработка бронирований, Kafka-консьюмеры, инициализация топиков
 - Ошибки — доменные исключения → `ProblemDetails` через `IExceptionHandler`
 - Swagger UI поверх встроенной OpenAPI-спеки (только в Development)
-- Docker Compose: 3 × Postgres + Kafka (ZooKeeper) + Redis + 3 сервиса
+- Docker Compose: 3 × Postgres + Kafka (ZooKeeper) + Redis + 3 сервиса + Prometheus, Jaeger и Grafana
 
 ## Архитектура
 
@@ -95,6 +95,30 @@ docker compose down                          # остановить (с удал
 - строки подключения передаются переменными окружения (`ConnectionStrings__DefaultConnection`, `Kafka__BootstrapServers`, `Kafka__ConsumerGroup`, `Redis__ConnectionString`) — внутри сети Docker хосты `users-db`/`events-db`/`bookings-db`/`kafka:29092`/`redis:6379`, локально — `localhost`;
 - у Kafka два listener'а: `kafka:29092` для контейнеров, `localhost:9092` для доступа с хоста;
 - данные Postgres хранятся в именованных томах.
+
+## Наблюдаемость
+
+OpenTelemetry во всех трёх API собирает метрики ASP.NET Core и .NET Runtime и записывает трейсы ASP.NET Core, `HttpClient` и EF Core. Serilog пишет структурированные JSON-логи в stdout контейнеров.
+
+| Инструмент | Назначение | Веб-интерфейс |
+|------------|------------|---------------|
+| Prometheus | Опрашивает `/metrics` каждого API каждые 15 секунд | [localhost:9090](http://localhost:9090) |
+| Jaeger | Принимает трейсы по OTLP/gRPC на порту `4317` | [localhost:16686](http://localhost:16686) |
+| Grafana | Отображает метрики Prometheus на дашбордах | [localhost:3000](http://localhost:3000), `admin` / `admin` при первом входе |
+
+Из корня репозитория запустите приложение вместе со стеком мониторинга. Все компоненты описаны в `docker-compose.yml`.
+
+```bash
+docker compose up -d --build
+```
+
+Если API уже запущены через Docker Compose, отдельно запустить компоненты мониторинга можно командой `docker compose up -d prometheus jaeger grafana`.
+
+- **Метрики.** В [Prometheus → Targets](http://localhost:9090/targets) проверьте, что `users-service`, `events-service` и `bookings-service` перешли в состояние `UP`.
+- **Трейсы.** Отправьте запрос к API, например `GET http://localhost:5002/api/events`. В Jaeger выберите `events-service` и нажмите **Find Traces**.
+- **Логи.** Выполните `docker compose logs -f users-service events-service bookings-service`.
+
+При запуске через `docker compose up` Grafana автоматически подключает источник данных **Prometheus** и загружает дашборд **EventHub**. Дашборд доступен в папке **EventHub** в разделе **Dashboards**.
 
 ## Локальный запуск без Docker
 
@@ -201,7 +225,7 @@ dotnet test EventHub.slnx
 
 ```
 ├── EventHub.slnx                     # решение
-├── docker-compose.yml                # 3 × Postgres + ZooKeeper/Kafka + Redis + 3 сервиса
+├── docker-compose.yml                # приложение, инфраструктура и мониторинг
 ├── src/
 │   ├── EventHub.Contracts/           # разделяемые контракты и топики Kafka
 │   ├── UsersService.{Domain,Application,Infrastructure,Api}

@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using EventHub.Observability;
 using Microsoft.OpenApi;
 using UsersService.Api.Common;
 using UsersService.Api.Common.Middlewares;
@@ -14,9 +15,15 @@ using UsersService.Infrastructure.Repositories;
 using UsersService.Infrastructure.Seed;
 using UsersService.Infrastructure.Security;
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Serilog;
+using Serilog.Formatting.Compact;
 
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+var configuration = builder.Configuration;
+var connectionString = configuration.GetConnectionString("DefaultConnection")
                        ?? throw new InvalidOperationException(
                            "Не задана строка подключения ConnectionStrings:DefaultConnection "
                            + "(appsettings.json или переменная окружения ConnectionStrings__DefaultConnection).");
@@ -55,6 +62,8 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+builder.AddObservability("users-service");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
@@ -65,18 +74,17 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
 builder.Services.AddOptions<JwtOptions>()
-    .Bind(builder.Configuration.GetSection(JwtOptions.SectionName))
+    .Bind(configuration.GetSection(JwtOptions.SectionName))
     .Validate(o => Encoding.UTF8.GetByteCount(o.Secret) >= 32, "Jwt: Secret must be at least 32 bytes.")
     .ValidateOnStart();
 
 builder.Services.AddSingleton<IPasswordHasher, IdentityPasswordHasher>();
 builder.Services.AddSingleton<IJwtTokenService, JwtTokenService>();
 
-builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddJwtAuthentication(configuration);
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<ICurrentUser, CurrentUser>();
-
 
 var app = builder.Build();
 
@@ -104,6 +112,7 @@ app.UseAuthorization();
 
 app.MapGet("/", () => Results.Redirect("/swagger"))
     .ExcludeFromDescription();
+app.MapPrometheusScrapingEndpoint();
 
 app.MapUserEndpoints();
 

@@ -5,11 +5,13 @@
     <File Path="/.gitignore" />
     <File Path="/README.md" />
     <File Path="docker-compose.yml" />
+    <File Path="prometheus.yml" />
     <File Path="README.md" />
   </Folder>
   <Folder Name="/src/" />
   <Folder Name="/src/Shared/">
     <Project Path="src/EventHub.Contracts/EventHub.Contracts.csproj" />
+    <Project Path="src\EventHub.Observability\EventHub.Observability.csproj" />
   </Folder>
   <Folder Name="/src/BookingsService/">
     <Project Path="src/BookingsService.Api/BookingsService.Api.csproj" />

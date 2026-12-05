@@ -1,3 +1,4 @@
+using EventHub.Observability;
 using EventsService.Api.Common.Middlewares;
 using EventsService.Api.Endpoints;
 using EventsService.Api.Extensions;
@@ -11,10 +12,16 @@ using EventsService.Infrastructure.Redis;
 using EventsService.Infrastructure.Repositories;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Serilog;
+using Serilog.Formatting.Compact;
 using StackExchange.Redis;
 
 var builder = WebApplication.CreateBuilder(args);
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+var configuration = builder.Configuration;
+var connectionString = configuration.GetConnectionString("DefaultConnection")
                        ?? throw new InvalidOperationException(
                            "Не задана строка подключения ConnectionStrings:DefaultConnection "
                            + "(appsettings.json или переменная окружения ConnectionStrings__DefaultConnection).");
@@ -53,6 +60,8 @@ builder.Services.AddOpenApi(options =>
     });
 });
 
+builder.AddObservability("events-service");
+
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseNpgsql(connectionString));
 
@@ -63,7 +72,7 @@ builder.Services.AddScoped<BookingConfirmedHandler>();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
-builder.Services.AddJwtAuthentication(builder.Configuration);
+builder.Services.AddJwtAuthentication(configuration);
 
 // Kafka
 builder.Services.AddSingleton<IEventPublisher, KafkaEventPublisher>();
@@ -71,7 +80,7 @@ builder.Services.AddHostedService<KafkaTopicInitializer>();
 builder.Services.AddHostedService<BookingConfirmedConsumer>();  
 
 // Redis
-var redisConnectionString = builder.Configuration["Redis:ConnectionString"]
+var redisConnectionString = configuration["Redis:ConnectionString"]
                             ?? throw new InvalidOperationException("Не задана Redis:ConnectionString");
 builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 {
@@ -81,7 +90,7 @@ builder.Services.AddSingleton<IConnectionMultiplexer>(_ =>
 });
 builder.Services.AddSingleton<ICacheService, CacheService>();
 builder.Services.AddOptions<CacheOptions>()
-    .Bind(builder.Configuration.GetSection(CacheOptions.SectionName));
+    .Bind(configuration.GetSection(CacheOptions.SectionName));
 
 var app = builder.Build();
 
@@ -105,6 +114,7 @@ app.UseAuthorization();
 
 // Корень редиректит на Swagger UI, чтобы http://localhost:8080 открывался сразу.
 app.MapGet("/", () => Results.Redirect("/swagger")).ExcludeFromDescription();
+app.MapPrometheusScrapingEndpoint();
 
 app.MapEventEndpoints();
 

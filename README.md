@@ -118,7 +118,7 @@ docker compose up -d --build
 - **Трейсы.** Отправьте запрос к API, например `GET http://localhost:5002/api/events`. В Jaeger выберите `events-service` и нажмите **Find Traces**.
 - **Логи.** Выполните `docker compose logs -f users-service events-service bookings-service`.
 
-Для дашборда добавьте в Grafana источник данных типа **Prometheus** с URL `http://prometheus:9090`. В копии файла [New dashboard-1796375426287.json](New%20dashboard-1796375426287.json) замените `ag68rr5jg1fcwc` на UID созданного источника и загрузите файл через **Dashboards → New → Import**.
+При запуске через `docker compose up` Grafana автоматически подключает источник данных **Prometheus** и загружает дашборд **EventHub**. Дашборд доступен в папке **EventHub** в разделе **Dashboards**.
 
 ## Локальный запуск без Docker
 
